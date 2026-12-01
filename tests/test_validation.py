@@ -1,7 +1,7 @@
 from datetime import date
 
-from validation import (validate_budget_limits, validate_password_change, validate_signup,
-                        validate_transaction)
+from validation import (validate_budget_limits, validate_password_change, validate_profile,
+                        validate_signup, validate_transaction)
 
 TODAY = date(2025, 3, 16)
 
@@ -77,3 +77,10 @@ def test_password_change_rules():
     assert validate_password_change("himani", "oldpass123", "himani456", "himani456")  # contains username
     assert validate_password_change("himani", "oldpass123", "newpass456", "newpass789")  # mismatch
     assert validate_password_change("himani", "oldpass123", "oldpass123", "oldpass123")  # unchanged
+
+
+def test_profile_rules():
+    assert validate_profile("himani_k", "h@example.com") == []
+    assert validate_profile("hk", "h@example.com")  # username too short
+    assert validate_profile("himani k", "h@example.com")  # spaces not allowed
+    assert validate_profile("himani_k", "not-an-email")

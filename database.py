@@ -149,6 +149,39 @@ def verify_user(username, password):
         cur.close()
         conn.close()
 
+def get_user_profile(user_id):
+    """Load a user's username and email"""
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+
+    try:
+        cur.execute("SELECT username, email FROM users WHERE id = %s", (user_id,))
+        return cur.fetchone()
+    finally:
+        cur.close()
+        conn.close()
+
+def update_profile(user_id, username, email):
+    """Update a user's username and email. Raises ValueError if the username is taken."""
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute(
+            "UPDATE users SET username = %s, email = %s WHERE id = %s",
+            (username, email, user_id)
+        )
+        conn.commit()
+    except psycopg2.errors.UniqueViolation:
+        conn.rollback()
+        raise ValueError("That username is already taken.")
+    except psycopg2.Error as e:
+        conn.rollback()
+        raise e
+    finally:
+        cur.close()
+        conn.close()
+
 def change_password(user_id, current_password, new_password):
     """Change a user's password. Returns False if the current password is wrong."""
     conn = get_db_connection()

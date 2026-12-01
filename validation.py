@@ -118,6 +118,16 @@ def validate_signup(username, email, password, confirm_password):
     return errors
 
 
+def validate_profile(username, email):
+    """Validate the profile settings form."""
+    errors = []
+    if not USERNAME_PATTERN.match(str(username or "").strip()):
+        errors.append("Username must be 3-30 characters: letters, numbers, or underscores.")
+    if not is_valid_email(email):
+        errors.append("Please enter a valid email address.")
+    return errors
+
+
 def validate_password_change(username, current_password, new_password, confirm_password):
     """Validate the change password form. Checking the current password happens in the database layer."""
     errors = []
