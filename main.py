@@ -4,12 +4,13 @@ from datetime import datetime
 
 from utils import initialize_session_state, EXPENSE_CATEGORIES, INCOME_CATEGORIES
 from database import (init_database, create_user, verify_user, change_password,
+                      get_user_profile, update_profile,
                       save_transaction, load_transactions, save_budget_limits,
                       load_budget_limits)
 from components import (render_sidebar, render_transaction_form,
                         render_transaction_table, render_monthly_summary,
                         render_category_breakdown, render_ai_assistant)
-from validation import validate_signup, validate_password_change
+from validation import validate_signup, validate_password_change, validate_profile
 from budgeting import render_budget_settings, render_budget_overview
 
 # Initialize database
@@ -182,17 +183,29 @@ else:
 
         # Profile Settings
         st.header("Profile Settings")
+        if st.session_state.pop("profile_updated", False):
+            st.success("Your profile has been updated.")
+        profile = get_user_profile(st.session_state.user_id) or {}
         with st.form("profile_settings"):
-            display_name = st.text_input("Display Name",
-                                         st.session_state.username)
-            email = st.text_input("Email Address")
-            st.form_submit_button("Update Profile")
+            new_username = st.text_input("Username", profile.get("username") or st.session_state.username)
+            new_email = st.text_input("Email Address", profile.get("email") or "")
 
-        # Notification Settings
-        st.header("Notification Settings")
-        st.checkbox("Email notifications for budget alerts", value=True)
-        st.checkbox("Monthly spending report", value=True)
-        st.checkbox("Bill payment reminders", value=True)
+            if st.form_submit_button("Update Profile"):
+                new_username, new_email = new_username.strip(), new_email.strip()
+                errors = validate_profile(new_username, new_email)
+                if errors:
+                    for error in errors:
+                        st.error(error)
+                else:
+                    try:
+                        update_profile(st.session_state.user_id, new_username, new_email)
+                        st.session_state.username = new_username
+                        st.session_state.profile_updated = True
+                        st.rerun()  # refresh so the sidebar greeting shows the new username
+                    except ValueError as e:
+                        st.error(str(e))
+                    except Exception as e:
+                        st.error(f"Couldn't update your profile: {str(e)}")
 
         # Data Export
         st.header("Data Management")
